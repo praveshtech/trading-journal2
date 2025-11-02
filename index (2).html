@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Trading Journal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js" defer></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0ea5e9',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .dark .gradient-bg {
+            background: linear-gradient(135deg, #1e3a8a 0%, #312e81 100%);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+            backdrop-filter: blur(10px);
+        }
+        
+        .dark .stat-card {
+            background: linear-gradient(135deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.1) 100%);
+        }
+        
+        .input-modern {
+            transition: all 0.3s ease;
+        }
+        
+        .input-modern:focus {
+            transform: scale(1.02);
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .animate-slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .dark .glass-effect {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+    <div x-data="tradingJournal()" x-init="init()" class="min-h-screen">
+        <!-- Navigation -->                <nav class="gradient-bg text-white shadow-lg sticky top-0 z-50">
+            <div class="container mx-auto px-4 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-chart-line text-3xl"></i>
+                        <h1 class="text-2xl font-bold">TradePro Journal</h1>
+                    </div>
+                    <div class="flex items-center space-x-6">
+                        <div class="relative" x-data="{ open: false }">
+                            <button @click="open = !open" class="flex items-center space-x-2 bg-white/20 px-4 py-2 rounded-lg hover:bg-white/30 transition-colors">
+                                <i class="fas fa-wallet"></i>
+                                <span x-text="currentAccountData?.name || 'Select Account'"></span>
+                                <i class="fas fa-chevron-down text-xs"></i>
+                            </button>
+                            <div x-show="open" @click.away="open = false" 
+                                 class="absolute right-0 mt-2 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden z-50">
+                                <div class="py-2">
+                                    <template x-for="account in accounts" :key="account.id">
+                                        <div class="px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center justify-between"
+                                             :class="account.id === currentAccount ? 'bg-blue-50 dark:bg-blue-900/30' : ''"
+                                             @click="switchAccount(account.id); open = false">
+                                            <div>
+                                                <div class="font-semibold text-gray-800 dark:text-white" x-text="account.name"></div>
+                                                <div class="text-sm text-gray-500 dark:text-gray-400" x-text="'$' + account.balance.toFixed(2)"></div>
+                                            </div>
+                                            <button @click.stop="deleteAccount(account.id)" 
+                                                    class="text-red-500 hover:text-red-700 p-1"
+                                                    x-show="accounts.length > 1">
+                                                <i class="fas fa-trash text-xs"></i>
+                                            </button>
+                                        </div>
+                                    </template>
+                                    <div class="border-t border-gray-200 dark:border-gray-700 mt-2 pt-2 px-4">
+                                        <button @click="showAccountModal = true; open = false" 
+                                                class="w-full text-left text-blue-500 hover:text-blue-700 font-medium text-sm flex items-center">
+                                            <i class="fas fa-plus mr-2"></i>Add New Account
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button @click="currentView = 'dashboard'" 
+                                :class="currentView === 'dashboard' ? 'text-white' : 'text-gray-300'"
+                                class="hover:text-white transition-colors">
+                            <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
+                        </button>
+                        <button @click="currentView = 'trades'" 
+                                :class="currentView === 'trades' ? 'text-white' : 'text-gray-300'"
+                                class="hover:text-white transition-colors">
+                            <i class="fas fa-list mr-2"></i>Trades
+                        </button>
+                        <button @click="currentView = 'analytics'" 
+                                :class="currentView === 'analytics' ? 'text-white' : 'text-gray-300'"
+                                class="hover:text-white transition-colors">
+                            <i class="fas fa-chart-bar mr-2"></i>Analytics
+                        </button>
+                        <button @click="darkMode = !darkMode; toggleDarkMode()" 
+                                class="text-gray-300 hover:text-white transition-colors">
+                            <i :class="darkMode ? 'fas fa-sun' : 'fas fa-moon'"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Dashboard View -->
+        <div x-show="currentView === 'dashboard'" class="container mx-auto px-4 py-8 animate-slide-in">
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 card-hover">
+                    <div class="flex items-start space-x-3">
+                        <div class="bg-indigo-100 dark:bg-indigo-900 p-2 rounded-full flex-shrink-0">
+                            <i class="fas fa-wallet text-indigo-500 text-base"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-gray-500 dark:text-gray-400 text-sm">Account Size</p>
+                            <p class="text-lg font-bold text-gray-800 dark:text-white mt-1 break-words" x-text="'$' + Math.round(currentAccountData?.balance || 0)"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 card-hover">
+                    <div class="flex items-start space-x-3">
+                        <div class="bg-blue-100 dark:bg-blue-900 p-2 rounded-full flex-shrink-0">
+                            <i class="fas fa-exchange-alt text-blue-500 text-base"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-gray-500 dark:text-gray-400 text-sm">Total Trades</p>
+                            <p class="text-2xl font-bold text-gray-800 dark:text-white mt-1 break-words" x-text="trades.length"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 card-hover">
+                    <div class="flex items-start space-x-3">
+                        <div class="bg-green-100 dark:bg-green-900 p-2 rounded-full flex-shrink-0">
+                            <i class="fas fa-trophy text-green-500 text-base"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-gray-500 dark:text-gray-400 text-sm">Win Rate</p>
+                            <p class="text-2xl font-bold text-green-600 mt-1 break-words" x-text="winRate + '%'"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 card-hover">
+                    <div class="flex items-start space-x-3">
+                        <div :class="totalPnL >= 0 ? 'bg-green-100 dark:bg-green-900' : 'bg-red-100 dark:bg-red-900'" 
+                             class="p-2 rounded-full flex-shrink-0">
+                            <i :class="totalPnL >= 0 ? 'text-green-500' : 'text-red-500'" 
+                               class="fas fa-dollar-sign text-base"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-gray-500 dark:text-gray-400 text-sm">Total P&L</p>
+                            <p class="text-2xl font-bold mt-1 break-words"
+                               :class="totalPnL >= 0 ? 'text-green-600' : 'text-red-600'"
+                               x-text="'$' + totalPnL.toFixed(2)"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 card-hover">
+                    <div class="flex items-start space-x-3">
+                        <div class="bg-purple-100 dark:bg-purple-900 p-2 rounded-full flex-shrink-0">
+                            <i class="fas fa-balance-scale text-purple-500 text-base"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-gray-500 dark:text-gray-400 text-sm">Avg Risk/Reward</p>
+                            <p class="text-2xl font-bold text-purple-600 mt-1 break-words" x-text="avgRR.toFixed(2)"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Add Trade -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-8">
+                <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-6 flex items-center">
+                    <i class="fas fa-plus-circle text-primary mr-3"></i>Quick Add Trade
+                </h2>
+                <form @submit.prevent="addTrade" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Symbol</label>
+                        <input x-model="newTrade.symbol" type="text" required
+                               class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white input-modern focus:ring-2 focus:ring-primary focus:outline-none"
+                               placeholder="EURUSD">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Type</label>
+                        <select x-model="newTrade.type" required
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white input-modern focus:ring-2 focus:ring-primary focus:outline-none">
+                            <option value="Long">Long</option>
+                            <option value="Short">Short</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Entry Price</label>
+                        <input x-model="newTrade.entry" type="number" step="0.00001"
+                               class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white input-modern focus:ring-2 focus:ring-primary focus:outline-none"
+                               placeholder="1.0850">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Exit Price</label>
+                        <input x-model="newTrade.exit" type="number" step="0.00001"
+                               class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white input-modern focus:ring-2 focus:ring-primary focus:outline-none"
+                               placeholder="1.0900">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Position Size</label>
+                        <input x-model="newTrade.size" type="number" step="0.01"
+                               class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white input-modern focus:ring-2 focus:ring-primary focus:outline-none"
+                               placeholder="1.0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Stop Loss</label>
+                        <input x-model="newTrade.stopLoss" type="number" step="0.00001"
+                               class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white input-modern focus:ring-2 focus:ring-primary focus:outline-none"
+                               placeholder="1.0800">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">P&L ($)</label>
+                        <input x-model="newTrade.pnlAmount" type="text" required
+                               class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white input-modern focus:ring-2 focus:ring-primary focus:outline-none"
+                               placeholder="+500 or -200">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Strategy</label>
+                        <select x-model="newTrade.strategy" required
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white input-modern focus:ring-2 focus:ring-primary focus:outline-none">
+                            <option value="Breakout">Breakout</option>
+                            <option value="Trend Following">Trend Following</option>
+                            <option value="Reversal">Reversal</option>
+                            <option value="Range Trading">Range Trading</option>
+                            <option value="Scalping">Scalping</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Date</label>
+                        <input x-model="newTrade.date" type="date" required
+                               class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white input-modern focus:ring-2 focus:ring-primary focus:outline-none">
+                    </div>
+                    <div class="md:col-span-2 lg:col-span-3">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Notes</label>
+                        <textarea x-model="newTrade.notes" rows="3"
+                                  class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white input-modern focus:ring-2 focus:ring-primary focus:outline-none"
+                                  placeholder="Trade notes, market conditions, emotions..."></textarea>
+                    </div>
+                    <div class="md:col-span-2 lg:col-span-3">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Trade Screenshot</label>
+                        <div class="relative">
+                            <input type="file" id="imageInput" @change="handleImageUpload" accept="image/*" class="hidden">
+                            <button type="button" @click="$el.previousElementSibling.click()"
+                                    class="w-full px-4 py-3 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-primary dark:hover:border-primary bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300 transition-all duration-300 flex items-center justify-center space-x-3 hover:bg-gray-100 dark:hover:bg-gray-600">
+                                <i class="fas fa-camera text-2xl text-primary"></i>
+                                <span class="font-medium">Click to Upload Trade Screenshot</span>
+                            </button>
+                        </div>
+                        <div x-show="newTrade.image" class="mt-3 relative">
+                            <img :src="newTrade.image" alt="Trade preview" class="max-h-48 rounded-lg shadow-md">
+                            <button type="button" @click="newTrade.image = ''" 
+                                    class="absolute top-2 right-2 bg-red-500 text-white rounded-full w-8 h-8 flex items-center justify-center hover:bg-red-600 transition-colors">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2 lg:col-span-3">
+                        <button type="submit"
+                                class="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-600 hover:to-purple-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105">
+                            <i class="fas fa-save mr-2"></i><span x-text="editingIndex >= 0 ? 'Update Trade' : 'Add Trade'"></span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Equity Curve -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+                <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-6 flex items-center">
+                    <i class="fas fa-chart-area text-primary mr-3"></i>Equity Curve
+                </h2>
+                <canvas id="equityChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Trades View -->
+        <div x-show="currentView === 'trades'" class="container mx-auto px-4 py-8 animate-slide-in">
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800 dark:text-white flex items-center">
+                        <i class="fas fa-list text-primary mr-3"></i>All Trades
+                    </h2>
+                    <div class="flex items-center space-x-4">
+                        <input x-model="searchQuery" type="text" placeholder="Search symbol..."
+                               class="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white input-modern focus:ring-2 focus:ring-primary focus:outline-none">
+                        <select x-model="filterStrategy"
+                                class="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white input-modern focus:ring-2 focus:ring-primary focus:outline-none">
+                            <option value="">All Strategies</option>
+                            <option value="Breakout">Breakout</option>
+                            <option value="Trend Following">Trend Following</option>
+                            <option value="Reversal">Reversal</option>
+                            <option value="Range Trading">Range Trading</option>
+                            <option value="Scalping">Scalping</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-200 dark:border-gray-700">
+                                <th class="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Date</th>
+                                <th class="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Symbol</th>
+                                <th class="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Type</th>
+                                <th class="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Entry</th>
+                                <th class="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Exit</th>
+                                <th class="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">P&L</th>
+                                <th class="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">R:R</th>
+                                <th class="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Strategy</th>
+                                <th class="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="(trade, index) in filteredTrades" :key="trade.id || index">
+                                <tr class="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                                    <td class="py-3 px-4 text-gray-700 dark:text-gray-300" x-text="trade.date"></td>
+                                    <td class="py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold" x-text="trade.symbol"></td>
+                                    <td class="py-3 px-4">
+                                        <span :class="trade.type === 'Long' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'"
+                                              class="px-2 py-1 rounded-full text-xs font-semibold" x-text="trade.type"></span>
+                                    </td>
+                                    <td class="py-3 px-4 text-gray-700 dark:text-gray-300" x-text="trade.entry"></td>
+                                    <td class="py-3 px-4 text-gray-700 dark:text-gray-300" x-text="trade.exit"></td>
+                                    <td class="py-3 px-4 font-semibold"
+                                        :class="trade.pnl >= 0 ? 'text-green-600' : 'text-red-600'"
+                                        x-text="'$' + trade.pnl.toFixed(2)"></td>
+                                    <td class="py-3 px-4 text-gray-700 dark:text-gray-300" x-text="trade.rr.toFixed(2)"></td>
+                                    <td class="py-3 px-4 text-gray-700 dark:text-gray-300" x-text="trade.strategy"></td>
+                                    <td class="py-3 px-4">
+                                        <button x-show="trade.image" @click="showImageModal(trade.image)" class="text-blue-500 hover:text-blue-700 transition-colors mr-3" title="View Image">
+                                            <i class="fas fa-image"></i>
+                                        </button>
+                                        <button @click="editTrade(index)" class="text-green-500 hover:text-green-700 transition-colors mr-3" title="Edit Trade">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button @click="deleteTrade(index)" class="text-red-500 hover:text-red-700 transition-colors" title="Delete Trade">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                    <div x-show="filteredTrades.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
+                        <i class="fas fa-inbox text-4xl mb-4"></i>
+                        <p>No trades found</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Account Modal -->
+        <div x-show="showAccountModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" style="display: none;">
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-6 max-w-md w-full mx-4">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-gray-800 dark:text-white">Add New Account</h3>
+                    <button @click="showAccountModal = false" class="text-gray-500 hover:text-gray-700 dark:text-gray-400">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <form @submit.prevent="addAccount" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Account Name</label>
+                        <input x-model="newAccountName" type="text" required
+                               class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-primary focus:outline-none"
+                               placeholder="My Trading Account">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Starting Balance ($)</label>
+                        <input x-model="newAccountBalance" type="number" step="0.01" required
+                               class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-primary focus:outline-none"
+                               placeholder="10000">
+                    </div>
+                    <button type="submit"
+                            class="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-600 hover:to-purple-700 transition-all duration-300">
+                        <i class="fas fa-plus mr-2"></i>Create Account
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Analytics View -->
+        <div x-show="currentView === 'analytics'" class="container mx-auto px-4 py-8 animate-slide-in">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+                    <h3 class="text-xl font-bold text-gray-800 dark:text-white mb-4 flex items-center">
+                        <i class="fas fa-chart-pie text-primary mr-3"></i>Win/Loss Distribution
+                    </h3>
+                    <canvas id="winLossChart"></canvas>
+                </div>
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+                    <h3 class="text-xl font-bold text-gray-800 dark:text-white mb-4 flex items-center">
+                        <i class="fas fa-layer-group text-primary mr-3"></i>Strategy Performance
+                    </h3>
+                    <canvas id="strategyChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 dark:text-white mb-4 flex items-center">
+                    <i class="fas fa-calendar-alt text-primary mr-3"></i>Monthly Performance
+                </h3>
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function tradingJournal() {
+            return {
+                currentView: 'dashboard',
+                darkMode: false,
+                accounts: [],
+                currentAccount: null,
+                trades: [],
+                searchQuery: '',
+                filterStrategy: '',
+                showModal: false,
+                modalImage: '',
+                editingIndex: -1,
+                showAccountModal: false,
+                newAccountName: '',
+                newAccountBalance: 10000,
+                newTrade: {
+                    symbol: '',
+                    type: 'Long',
+                    entry: '',
+                    exit: '',
+                    size: '',
+                    stopLoss: '',
+                    pnlAmount: '',
+                    strategy: 'Breakout',
+                    date: new Date().toISOString().split('T')[0],
+                    notes: '',
+                    image: ''
+                },
+                equityChart: null,
+                winLossChart: null,
+                strategyChart: null,
+                monthlyChart: null,
+
+                init() {
+                    this.loadAccounts();
+                    this.loadTrades();
+                    this.loadDarkMode();
+                    setTimeout(() => {
+                        this.initCharts();
+                    }, 100);
+                },
+
+                loadAccounts() {
+                    const saved = localStorage.getItem('accounts');
+                    if (saved) {
+                        this.accounts = JSON.parse(saved);
+                        if (this.accounts.length > 0) {
+                            const lastAccount = localStorage.getItem('currentAccount');
+                            this.currentAccount = lastAccount || this.accounts[0].id;
+                        }
+                    }
+                    if (this.accounts.length === 0) {
+                        this.accounts = [{
+                            id: 'default',
+                            name: 'Main Account',
+                            balance: 10000,
+                            created: new Date().toISOString()
+                        }];
+                        this.currentAccount = 'default';
+                        this.saveAccounts();
+                    }
+                },
+
+                saveAccounts() {
+                    localStorage.setItem('accounts', JSON.stringify(this.accounts));
+                    if (this.currentAccount) {
+                        localStorage.setItem('currentAccount', this.currentAccount);
+                    }
+                },
+
+                addAccount() {
+                    if (!this.newAccountName.trim()) {
+                        alert('Please enter account name');
+                        return;
+                    }
+                    this.showAccountModal = false;
+                    const account = {
+                        id: Date.now().toString(),
+                        name: this.newAccountName,
+                        balance: parseFloat(this.newAccountBalance) || 10000,
+                        created: new Date().toISOString()
+                    };
+                    this.accounts.push(account);
+                    this.saveAccounts();
+                    this.currentAccount = account.id;
+                    this.newAccountName = '';
+                    this.newAccountBalance = 10000;
+                    this.loadTrades();
+                    this.updateCharts();
+                },
+
+                deleteAccount(accountId) {
+                    if (this.accounts.length === 1) {
+                        alert('Cannot delete the last account');
+                        return;
+                    }
+                    if (confirm('Delete this account and all its trades?')) {
+                        this.accounts = this.accounts.filter(a => a.id !== accountId);
+                        if (this.currentAccount === accountId) {
+                            this.currentAccount = this.accounts[0].id;
+                        }
+                        this.saveAccounts();
+                        
+                        // Delete trades for this account
+                        const allTrades = JSON.parse(localStorage.getItem('allTrades') || '{}');
+                        delete allTrades[accountId];
+                        localStorage.setItem('allTrades', JSON.stringify(allTrades));
+                        
+                        this.loadTrades();
+                        this.updateCharts();
+                    }
+                },
+
+                switchAccount(accountId) {
+                    this.currentAccount = accountId;
+                    localStorage.setItem('currentAccount', accountId);
+                    this.loadTrades();
+                    this.updateCharts();
+                },
+
+                get currentAccountData() {
+                    return this.accounts.find(a => a.id === this.currentAccount) || this.accounts[0];
+                },
+
+                loadDarkMode() {
+                    const savedMode = localStorage.getItem('darkMode');
+                    if (savedMode === 'true') {
+                        this.darkMode = true;
+                        document.documentElement.classList.add('dark');
+                    }
+                },
+
+                toggleDarkMode() {
+                    if (this.darkMode) {
+                        document.documentElement.classList.add('dark');
+                        localStorage.setItem('darkMode', 'true');
+                    } else {
+                        document.documentElement.classList.remove('dark');
+                        localStorage.setItem('darkMode', 'false');
+                    }
+                    setTimeout(() => {
+                        this.updateCharts();
+                    }, 100);
+                },
+
+                loadTrades() {
+                    const allTrades = JSON.parse(localStorage.getItem('allTrades') || '{}');
+                    if (allTrades[this.currentAccount]) {
+                        this.trades = allTrades[this.currentAccount];
+                    } else if (!this.currentAccount) {
+                        // Migrate old data
+                        const saved = localStorage.getItem('trades');
+                        if (saved) {
+                            this.trades = JSON.parse(saved);
+                            localStorage.removeItem('trades');
+                            this.saveTrades();
+                        } else {
+                            this.trades = [];
+                        }
+                    } else {
+                        // Demo data
+                        this.trades = [
+                            {symbol: 'EURUSD', type: 'Long', entry: 1.0850, exit: 1.0900, size: 1.0, stopLoss: 1.0800, takeProfit: 1.0950, strategy: 'Breakout', date: '2025-10-28', notes: 'Strong breakout', pnl: 500, rr: 2.0, image: ''},
+                            {symbol: 'GBPUSD', type: 'Short', entry: 1.2900, exit: 1.2850, size: 0.5, stopLoss: 1.2950, takeProfit: 1.2800, strategy: 'Trend Following', date: '2025-10-29', notes: 'Trend reversal', pnl: 250, rr: 2.0, image: ''},
+                            {symbol: 'USDJPY', type: 'Long', entry: 149.50, exit: 149.20, size: 1.0, stopLoss: 149.00, takeProfit: 150.00, strategy: 'Reversal', date: '2025-10-30', notes: 'Hit stop loss', pnl: -300, rr: 1.67, image: ''},
+                        ];
+                    }
+                },
+
+                saveTrades() {
+                    const allTrades = JSON.parse(localStorage.getItem('allTrades') || '{}');
+                    allTrades[this.currentAccount] = this.trades;
+                    localStorage.setItem('allTrades', JSON.stringify(allTrades));
+                },
+
+                addTrade() {
+                    const entry = parseFloat(this.newTrade.entry);
+                    const exit = parseFloat(this.newTrade.exit);
+                    const size = parseFloat(this.newTrade.size);
+                    const stopLoss = parseFloat(this.newTrade.stopLoss);
+                    const pnlAmount = parseFloat(this.newTrade.pnlAmount);
+
+                    const risk = this.newTrade.type === 'Long' ? Math.abs(entry - stopLoss) : Math.abs(stopLoss - entry);
+                    const riskAmount = risk * size * 10000;
+                    const rr = riskAmount > 0 ? Math.abs(pnlAmount) / riskAmount : 0;
+
+                    const trade = {
+                        ...this.newTrade,
+                        entry,
+                        exit,
+                        size,
+                        stopLoss,
+                        pnl: pnlAmount,
+                        rr,
+                        id: Date.now()
+                    };
+
+                    if (this.editingIndex >= 0) {
+                        this.trades[this.editingIndex] = trade;
+                        this.editingIndex = -1;
+                    } else {
+                        this.trades.push(trade);
+                    }
+                    
+                    // Update account balance
+                    const accountIndex = this.accounts.findIndex(a => a.id === this.currentAccount);
+                    if (accountIndex >= 0) {
+                        this.accounts[accountIndex].balance += pnlAmount;
+                        this.saveAccounts();
+                    }
+                    
+                    this.saveTrades();
+                    this.resetForm();
+                    
+                    // Reset form fields
+                    document.querySelector('form').reset();
+                    this.newTrade.date = new Date().toISOString().split('T')[0];
+                    
+                    // Update equity chart immediately
+                    this.updateCharts();
+                },
+
+                editTrade(index) {
+                    const trade = this.trades[index];
+                    this.newTrade = {
+                        symbol: trade.symbol,
+                        type: trade.type,
+                        entry: trade.entry,
+                        exit: trade.exit,
+                        size: trade.size,
+                        stopLoss: trade.stopLoss,
+                        pnlAmount: trade.pnl,
+                        strategy: trade.strategy,
+                        date: trade.date,
+                        notes: trade.notes,
+                        image: trade.image || ''
+                    };
+                    this.editingIndex = index;
+                    this.currentView = 'dashboard';
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                },
+
+                deleteTrade(index) {
+                    if (confirm('Delete this trade?')) {
+                        this.trades.splice(index, 1);
+                        this.saveTrades();
+                        this.updateCharts();
+                    }
+                },
+
+                handleImageUpload(event) {
+                    const file = event.target.files[0];
+                    if (file) {
+                        // Compress image before storing
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            const img = new Image();
+                            img.onload = () => {
+                                const canvas = document.createElement('canvas');
+                                const maxWidth = 800;
+                                const maxHeight = 600;
+                                let width = img.width;
+                                let height = img.height;
+
+                                if (width > height) {
+                                    if (width > maxWidth) {
+                                        height *= maxWidth / width;
+                                        width = maxWidth;
+                                    }
+                                } else {
+                                    if (height > maxHeight) {
+                                        width *= maxHeight / height;
+                                        height = maxHeight;
+                                    }
+                                }
+
+                                canvas.width = width;
+                                canvas.height = height;
+                                const ctx = canvas.getContext('2d');
+                                ctx.drawImage(img, 0, 0, width, height);
+                                this.newTrade.image = canvas.toDataURL('image/jpeg', 0.7);
+                            };
+                            img.src = e.target.result;
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                },
+
+                showImageModal(imageUrl) {
+                    this.modalImage = imageUrl;
+                    this.showModal = true;
+                },
+
+                resetForm() {
+                    this.newTrade = {
+                        symbol: '',
+                        type: 'Long',
+                        entry: '',
+                        exit: '',
+                        size: '',
+                        stopLoss: '',
+                        pnlAmount: '',
+                        strategy: 'Breakout',
+                        date: new Date().toISOString().split('T')[0],
+                        notes: '',
+                        image: ''
+                    };
+                },
+
+                get filteredTrades() {
+                    return this.trades.filter(trade => {
+                        const matchesSearch = trade.symbol.toLowerCase().includes(this.searchQuery.toLowerCase());
+                        const matchesStrategy = !this.filterStrategy || trade.strategy === this.filterStrategy;
+                        return matchesSearch && matchesStrategy;
+                    });
+                },
+
+                get totalPnL() {
+                    return this.trades.reduce((sum, trade) => sum + trade.pnl, 0);
+                },
+
+                get winRate() {
+                    if (this.trades.length === 0) return 0;
+                    const wins = this.trades.filter(t => t.pnl > 0).length;
+                    return ((wins / this.trades.length) * 100).toFixed(1);
+                },
+
+                get avgRR() {
+                    if (this.trades.length === 0) return 0;
+                    const total = this.trades.reduce((sum, trade) => sum + trade.rr, 0);
+                    return total / this.trades.length;
+                },
+
+                initCharts() {
+                    // Always create equity chart for dashboard
+                    this.createEquityChart();
+                    
+                    // Lazy load analytics charts only when needed
+                    if (this.currentView === 'analytics') {
+                        this.createWinLossChart();
+                        this.createStrategyChart();
+                        this.createMonthlyChart();
+                    }
+                },
+
+                updateCharts() {
+                    if (this.equityChart) this.equityChart.destroy();
+                    if (this.winLossChart) this.winLossChart.destroy();
+                    if (this.strategyChart) this.strategyChart.destroy();
+                    if (this.monthlyChart) this.monthlyChart.destroy();
+                    
+                    setTimeout(() => {
+                        this.initCharts();
+                    }, 100);
+                },
+
+                createEquityChart() {
+                    const ctx = document.getElementById('equityChart');
+                    if (!ctx) return;
+
+                    let equity = this.currentAccountData?.balance || 10000;
+                    const equityData = [equity];
+                    const labels = ['Start'];
+
+                    this.trades.forEach((trade, index) => {
+                        equity += trade.pnl;
+                        equityData.push(equity);
+                        labels.push(`Trade ${index + 1}`);
+                    });
+
+                    const isDark = document.documentElement.classList.contains('dark');
+                    
+                    this.equityChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Equity',
+                                data: equityData,
+                                borderColor: '#0ea5e9',
+                                backgroundColor: 'rgba(14, 165, 233, 0.1)',
+                                tension: 0.4,
+                                fill: true
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    labels: { color: isDark ? '#e5e7eb' : '#374151' }
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    ticks: { color: isDark ? '#e5e7eb' : '#374151' },
+                                    grid: { color: isDark ? '#374151' : '#e5e7eb' }
+                                },
+                                x: {
+                                    ticks: { color: isDark ? '#e5e7eb' : '#374151' },
+                                    grid: { color: isDark ? '#374151' : '#e5e7eb' }
+                                }
+                            }
+                        }
+                    });
+                },
+
+                createWinLossChart() {
+                    const ctx = document.getElementById('winLossChart');
+                    if (!ctx) return;
+
+                    const wins = this.trades.filter(t => t.pnl > 0).length;
+                    const losses = this.trades.filter(t => t.pnl < 0).length;
+                    const isDark = document.documentElement.classList.contains('dark');
+
+                    this.winLossChart = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Wins', 'Losses'],
+                            datasets: [{
+                                data: [wins, losses],
+                                backgroundColor: ['#10b981', '#ef4444']
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    labels: { color: isDark ? '#e5e7eb' : '#374151' }
+                                }
+                            }
+                        }
+                    });
+                },
+
+                createStrategyChart() {
+                    const ctx = document.getElementById('strategyChart');
+                    if (!ctx) return;
+
+                    const strategies = {};
+                    this.trades.forEach(trade => {
+                        if (!strategies[trade.strategy]) {
+                            strategies[trade.strategy] = 0;
+                        }
+                        strategies[trade.strategy] += trade.pnl;
+                    });
+
+                    const isDark = document.documentElement.classList.contains('dark');
+
+                    this.strategyChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: Object.keys(strategies),
+                            datasets: [{
+                                label: 'P&L by Strategy',
+                                data: Object.values(strategies),
+                                backgroundColor: '#8b5cf6'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    labels: { color: isDark ? '#e5e7eb' : '#374151' }
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    ticks: { color: isDark ? '#e5e7eb' : '#374151' },
+                                    grid: { color: isDark ? '#374151' : '#e5e7eb' }
+                                },
+                                x: {
+                                    ticks: { color: isDark ? '#e5e7eb' : '#374151' },
+                                    grid: { color: isDark ? '#374151' : '#e5e7eb' }
+                                }
+                            }
+                        }
+                    });
+                },
+
+                createMonthlyChart() {
+                    const ctx = document.getElementById('monthlyChart');
+                    if (!ctx) return;
+
+                    const monthly = {};
+                    this.trades.forEach(trade => {
+                        const month = trade.date.substring(0, 7);
+                        if (!monthly[month]) {
+                            monthly[month] = 0;
+                        }
+                        monthly[month] += trade.pnl;
+                    });
+
+                    const isDark = document.documentElement.classList.contains('dark');
+
+                    this.monthlyChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: Object.keys(monthly),
+                            datasets: [{
+                                label: 'Monthly P&L',
+                                data: Object.values(monthly),
+                                backgroundColor: '#0ea5e9'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    labels: { color: isDark ? '#e5e7eb' : '#374151' }
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    ticks: { color: isDark ? '#e5e7eb' : '#374151' },
+                                    grid: { color: isDark ? '#374151' : '#e5e7eb' }
+                                },
+                                x: {
+                                    ticks: { color: isDark ? '#e5e7eb' : '#374151' },
+                                    grid: { color: isDark ? '#374151' : '#e5e7eb' }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    </script>
+</body>
+</html>
